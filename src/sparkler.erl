@@ -139,6 +139,13 @@ handle_cast(_Msg, State) ->
 code_change(_OldVsn, State, _Extra) ->
     {ok, State}.
 
+ibrowse_opts() ->
+    [
+        {content_type,"application/json"},
+        %% not secure
+        {ssl_options, [{verify, verify_none}]}
+    ].
+
 %% Headers is a proplist of {header,value}
 int_send(0,APIKey,Prefix,From,To,Sub,_Text,_Html,_Headers) ->
     error_logger:error_report([
@@ -153,8 +160,9 @@ int_send(TryNum,_APIKey,Prefix,From,To,Subject,Text,Html,Headers) when TryNum > 
     URL = Prefix ++ "transmissions",
     EncodedJson = make_json(From, To, Subject, Text, Html, Headers),
     Body = iolist_to_binary(EncodedJson),
+    IBrowseOpts = ibrowse_opts(),
     error_logger:info_msg("Sending: ~nAPI KEY: ~s~nURL: ~s~nMessage: ~s~n",[?API_KEY, URL, Body]),
-    case ibrowse:send_req(URL,[{authorization, ?API_KEY}],post,Body,[{content_type,"application/json"}]) of
+    case ibrowse:send_req(URL,[{authorization, ?API_KEY}],post,Body,IBrowseOpts) of
         {ok, _, _, Result} ->
             error_logger:info_msg("Sent: ~p~n",[Result]),
             do_nothing;
