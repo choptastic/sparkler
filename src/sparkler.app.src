@@ -1,6 +1,6 @@
 %% vim: ft=erlang ts=4 sw=4 et sts=4
 {application, sparkler, [
-    {description,  "Ultra-Minimal Sparkler API"},
+    {description,  "Ultra-Minimal Sparkpost API"},
     {vsn,          git},
     {applications, [kernel, stdlib, ibrowse, jsx]},
     {registered,   []},
