@@ -142,9 +142,41 @@ code_change(_OldVsn, State, _Extra) ->
 ibrowse_opts() ->
     [
         {content_type,"application/json"},
-        %% not secure
-        {ssl_options, [{verify, verify_none}]}
+        {ssl_options, ssl_options()}
     ].
+
+ssl_options() ->
+    [
+        {verify, verify_peer},
+        {customize_hostname_check, [
+            {match_fun, public_key:pkix_verify_hostname_match_fun(https)}
+        ]}
+    ] ++ cacerts_options().
+
+cacerts_options() ->
+    _ = code:ensure_loaded(public_key),
+    case erlang:function_exported(public_key, cacerts_get, 0) of
+        true ->
+            [{cacerts, public_key:cacerts_get()}];
+        false ->
+            [{cacertfile, os_cacertfile()}]
+    end.
+
+%% For Pre-OTP26 compatibility
+os_cacertfile() ->
+    Candidates = [
+        "/etc/ssl/certs/ca-certificates.crt",
+        "/etc/pki/tls/certs/ca-bundle.crt",
+        "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem",
+        "/etc/ssl/certs/ca-bundle.crt",
+        "/etc/ssl/ca-bundle.pem",
+        "/etc/ssl/cert.pem",
+        "/usr/local/share/certs/ca-root-nss.crt"
+    ],
+    case [F || F <- Candidates, filelib:is_regular(F)] of
+        [F | _] -> F;
+        [] -> "/etc/ssl/certs/ca-certificates.crt"
+    end.
 
 %% Headers is a proplist of {header,value}
 int_send(0,APIKey,Prefix,From,To,Sub,_Text,_Html,_Headers) ->
